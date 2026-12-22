@@ -296,7 +296,7 @@ function flatLabel(text,px,py,rot,size,color){
 const asphalt = ASPH;
 const sidewalk = concreteMat(0xa9a9a6,2.4,7);
 const dark = mat(0x23232a);
-const ZN=-700, ZS=1900, ZAC=[-300,-256], ZRB=[1500,1550], ZPM=[763,807], ZE=1430, ZNC=-360;
+const ZN=-700, ZS=1900, ZAC=[-300,-256], ZRB=[1500,1730], ZPM=[763,807], ZE=1430, ZNC=-360;
 box(-9000,ZN-8000,9600,ZS+8000,-0.5,0,mat(0x2a2a2e));          // base geral
 box(88,ZN,374,ZS,0,0.02,asphalt);                              // R. Cel. Lourenço Borges
 box(-200,ZAC[0],840,ZAC[1],0,0.02,asphalt);                     // Alameda Ana Clara Barros (dos dois lados)
@@ -314,6 +314,11 @@ for (const [a,b,c,d] of [
 box(335,348,380,763,0,0.5,CONC_SW);
 // faixa central tracejada
 for (let y=ZN+10; y<ZS-10; y+=26) { if((y+14>ZAC[0]&&y<ZAC[1])||(y+14>ZRB[0]&&y<ZRB[1])) continue; box(229,y,233,y+14,0.02,0.03,mat(0xd9a81e),false); }
+
+// Av. Rio Branco: 2 faixas de ida, meio-fio (canteiro) e 2 de volta
+box(-200,1600,840,1630,0,0.15,sidewalk); box(-200,1607,840,1623,0.15,0.17,mat(0x4f7a3a),false);
+for(const zl of [1555,1675]) for(let x=-190; x<830; x+=26) box(x,zl-1,x+14,zl+1,0.02,0.03,mat(0xf2f2f2),false);
+for(const zl of [1510,1720]) box(-200,zl-0.7,840,zl+0.7,0.02,0.03,mat(0xf2f2f2),false);
 
 /* ---------- quadras vizinhas (casas e lojas) ---------- */
 const palette=[0x8c8a86,0xb7a99a,0x7c8590,0xc2b8a8,0x9a8f86,0xa5a9ad];
@@ -621,9 +626,9 @@ function moto(px,py,col,dir){
 }
 const mcol=[0xc62828,0x1565c0,0x212121,0xf9a825,0x2e7d32,0xe0e0e0];
 // carros e motos estacionados na Av. Rio Branco, do lado de fora do pórtico
-[-170,-110,-50,10,70,130].forEach((x,i)=>{ if(i%3===2) for(let j=0;j<3;j++) moto(x-5+j*5,1518,mcol[(i+j)%6],1); else car(x,1518,carColors[(i*2)%8],1); });
-[-170,-110,-50,10,70,130].forEach((x,i)=>{ if(i%3===1) for(let j=0;j<3;j++) moto(x-5+j*5,1532,mcol[(i+j+2)%6],-1); else car(x,1532,carColors[(i*3+1)%8],-1); });
-[430,490,550,610].forEach((x,i)=>car(x,1518,carColors[(i*3+2)%8],1));
+[-170,-110,-50,10,70,130].forEach((x,i)=>{ if(i%3===2) for(let j=0;j<3;j++) moto(x-5+j*5,1532,mcol[(i+j)%6],1); else car(x,1532,carColors[(i*2)%8],1); });
+[-170,-110,-50,10,70,130].forEach((x,i)=>{ if(i%3===1) for(let j=0;j<3;j++) moto(x-5+j*5,1698,mcol[(i+j+2)%6],-1); else car(x,1698,carColors[(i*3+1)%8],-1); });
+[430,490,550,610].forEach((x,i)=>car(x,1532,carColors[(i*3+2)%8],1));
 const pk=label('ESTACIONAMENTO (Av. Rio Branco)',{size:0.9,color:'#fff',bg:'#1d5fd6',w:760,h:100}); pk.position.set(X(0),5.0,Z(1525)); scene.add(pk);
 
 section('base');
@@ -654,7 +659,7 @@ for(const [x,z] of [[40,-500],[40,300],[30,620],[40,860],[30,1100],[40,1300]]) t
 for(const zz of [-120,450,1000]) flatLabel('R. CEL. LOURENÇO BORGES',231,zz,-Math.PI/2,1.6,'#e8e8e8');
 flatLabel('ALAMEDA ANA CLARA BARROS',-60,-232,0,1.1,'#e8e8e8'); flatLabel('ALAMEDA ANA CLARA BARROS',580,-232,0,1.1,'#e8e8e8');
 flatLabel('R. PRIMEIRO DE MAIO',560,830,0,1.2,'#e8e8e8');
-flatLabel('AV. RIO BRANCO',-60,1480,0,1.4,'#e8e8e8'); flatLabel('AV. RIO BRANCO',600,1480,0,1.4,'#e8e8e8');
+flatLabel('AV. RIO BRANCO',-60,1578,0,1.4,'#e8e8e8'); flatLabel('AV. RIO BRANCO',600,1578,0,1.4,'#e8e8e8');
 
 section('end');
 
@@ -665,6 +670,7 @@ const views={
   palco:[[X(235),2.4,Z(450)],[X(231),4.2,Z(40)]],
   entrada:[[X(232),2.0,Z(1640)],[X(232),3.6,Z(1430)]],
   wc:[[X(430),5,Z(900)],[X(496),1,Z(775)]],
+  rb:[[X(-250),40,Z(1250)],[X(150),0,Z(1620)]],
 };
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 let tween=null;
