@@ -102,6 +102,7 @@
   <button data-v="palco"><svg viewBox="0 0 24 24"><path d="M3 18h18M5 18V9h14v9M8 9V5M16 9V5M8 5h8"/></svg>Palco</button>
   <button data-v="entrada"><svg viewBox="0 0 24 24"><path d="M5 21V9a7 7 0 0 1 14 0v12M12 21V12m0 0-3 3m3-3 3 3"/></svg>Entrada</button>
   <button data-v="wc"><svg viewBox="0 0 24 24"><rect x="6" y="3" width="12" height="18" rx="1.5"/><path d="M14 12h.01M6 6h12"/></svg>Banheiros</button>
+  <button data-v="planta"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="1"/><path d="M4 11h8V4M12 20v-5h8"/></svg>Planta</button>
   <span class="sep"></span>
   <button data-p="0" aria-pressed="true" title="Daylight (N alterna)"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>Dia</button>
   <button data-p="0.35" aria-pressed="false" title="Sunset"><svg viewBox="0 0 24 24"><path d="M4 18h16M7 18a5 5 0 0 1 10 0M12 7v3M5 11l2 2M19 11l-2 2"/></svg>Entardecer</button>
@@ -671,6 +672,7 @@ const views={
   entrada:[[X(232),2.0,Z(1640)],[X(232),3.6,Z(1430)]],
   wc:[[X(430),5,Z(900)],[X(496),1,Z(775)]],
   rb:[[X(-250),40,Z(1250)],[X(150),0,Z(1620)]],
+  planta:[[X(231)+0.5,330,Z(660)],[X(231),0,Z(660)]],
 };
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 let tween=null;
@@ -682,7 +684,7 @@ function fly(p1,t1,ms=1400){
 const dockBtns=[...document.querySelectorAll('#dock [data-v]')];
 function setActive(k){dockBtns.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===k)))}
 function go(k,instant){
-  const [p,t]=views[k]; setActive(k);
+  const [p,t]=views[k]; setActive(k); if(window.__ready) setPlan(k==='planta');
   const p1=new THREE.Vector3(...p), t1=new THREE.Vector3(...t);
   if(instant){camera.position.copy(p1);controls.target.copy(t1);return;}
   fly(p1,t1);
@@ -833,6 +835,47 @@ try{
 }catch(e){ console.warn('AO indisponível, usando render direto',e); composer=null; gtao=null; }
 const aoChk=document.querySelector('[data-l=ao]'); if(aoChk){ aoChk.onchange=()=>{ if(gtao) gtao.enabled=aoChk.checked; }; if(!gtao) aoChk.parentElement.style.display='none'; if(innerWidth<720&&gtao){ gtao.enabled=false; aoChk.checked=false; } }
 
+/* ---------- planta baixa em preto e branco ---------- */
+let planOn=false, planBuilt=false; const planSaved=[];
+const PLAN_W=new THREE.MeshBasicMaterial({color:0xffffff,toneMapped:false}), PLAN_G=new THREE.MeshBasicMaterial({color:0xdddddd,toneMapped:false}), PLAN_L=new THREE.LineBasicMaterial({color:0x000000});
+function buildPlan(){
+  planBuilt=true;
+  scene.traverse(o=>{
+    if(o===skyDome||o.userData.planLine) return;
+    if(o.isSprite){ if(!o.userData.label) planSaved.push({o,hide:true}); return; }
+    if(o.isLight) return;
+    if(!o.isMesh||Array.isArray(o.material)) return;
+    const m=o.material;
+    if(m.isShaderMaterial){ planSaved.push({o,hide:true}); return; }
+    if(m.transparent&&!o.userData.label){ planSaved.push({o,hide:true}); return; }
+    if(o.userData.label){ planSaved.push({o,color:m.color.clone()}); return; }
+    if(m.map&&m.isMeshBasicMaterial) return;         // telões e arte: ficam como estão (cinza pelo filtro)
+    const big=o.geometry.attributes.position.count>1500;
+    planSaved.push({o,mat:m});
+    if(!big){ const ln=new THREE.LineSegments(new THREE.EdgesGeometry(o.geometry,25),PLAN_L); ln.userData.planLine=true; o.add(ln); planSaved.push({o:ln,line:true}); }
+    o.userData.planBig=big;
+  });
+}
+function setPlan(on){
+  if(on===planOn) return;
+  if(on&&!planBuilt) buildPlan();
+  planOn=on;
+  for(const r of planSaved){
+    if(r.line){ r.o.visible=on; continue; }
+    if(r.hide){ if(on){ r.prev=r.o.visible; r.o.visible=false; } else r.o.visible=r.prev!==false; continue; }
+    if(r.color){ r.o.material.color.set(on?0x000000:r.color); continue; }
+    r.o.material=on?(r.o.userData.planBig?PLAN_G:PLAN_W):r.mat;
+    r.o.castShadow=on?false:r.o.castShadow; 
+  }
+  skyDome.visible=!on; camera.fov=on?22:50; renderer.toneMapping=on?THREE.NoToneMapping:THREE.ACESFilmicToneMapping; camera.updateProjectionMatrix();
+  if(on){ planFog=scene.fog; scene.fog=null; scene.environment=null; scene.background=new THREE.Color(0xffffff); }
+  else { scene.fog=planFog; skyIdx=-1; applyNight(night); }
+  renderer.domElement.style.filter=on?'grayscale(1)':'';
+  if(!on) applyLayers();
+}
+let planFog=null;
+window.__ready=true;
+if(location.hash==='#planta') go('planta',true);
 /* ---------- loop ---------- */
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight); if(composer) composer.setSize(innerWidth,innerHeight)});
 if(location.search.includes('night')){night=nightTarget=1;applyNight(1);setPreset(1)} else if(location.search.includes('sunset')){night=nightTarget=.35;applyNight(.35);setPreset(.35)}
@@ -845,14 +888,14 @@ const ccol=new THREE.Color();
     camera.position.lerpVectors(tween.p0,tween.p1,e); controls.target.lerpVectors(tween.t0,tween.t1,e); if(k>=1)tween=null;}
   if(night!==nightTarget){night+=Math.sign(nightTarget-night)*Math.min(Math.abs(nightTarget-night),0.025); applyNight(night)}
   for(const o of scene.children) if(o.isSprite&&o.visible){
-    const d=o.getWorldPosition(tmp).distanceTo(camera.position), f=THREE.MathUtils.clamp(d/26,0.45,1.5), b=o.userData.base;
+    const d=o.getWorldPosition(tmp).distanceTo(camera.position), f=planOn?d/26*.32:THREE.MathUtils.clamp(d/26,0.45,1.5), b=o.userData.base;
     o.scale.set(b*o.userData.asp*f,b*f,1);
   }
   const tt=performance.now()/1000; if(frames%3===0) drawScreen(tt); if(frames%4===0) drawGate(tt);
   for(const h of heads){ h.yoke.rotation.y=h.fan+Math.sin(tt*h.spd+h.ph)*.75; h.tilt.rotation.z=h.tiltBase+Math.sin(tt*h.spd*1.3+h.ph*2)*.3;
-    hcol.setHSL(((tt*.05+h.hue0)%1)*.13,.95,.58); h.beam.material.uniforms.c.value.copy(hcol); h.beam.material.uniforms.o.value=.22+.9*night; h.lens.material.color.copy(hcol); h.glow.material.color.copy(hcol); }
-  for(const c of trailerCells){ ccol.setHSL(((tt*.1+c.h)%1)*.13,.95,.5); c.m.color.copy(ccol); }
-  controls.update(); if(composer) composer.render(); else renderer.render(scene,camera);
+    hcol.setHSL(((tt*.05+h.hue0)%1)*.13,.95,.58); h.beam.material.uniforms.c.value.copy(hcol); h.beam.material.uniforms.o.value=.22+.9*night; if(!planOn) h.lens.material.color.copy(hcol); h.glow.material.color.copy(hcol); }
+  for(const c of (planOn?[]:trailerCells)){ ccol.setHSL(((tt*.1+c.h)%1)*.13,.95,.5); c.m.color.copy(ccol); }
+  controls.update(); if(composer&&!planOn) composer.render(); else renderer.render(scene,camera);
   if(++frames===3&&logoReady) loadEl.classList.add('off');
   else if(frames>240) loadEl.classList.add('off');
 })();
