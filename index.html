@@ -316,9 +316,9 @@ box(335,348,380,763,0,0.5,CONC_SW);
 for (let y=ZN+10; y<ZS-10; y+=26) { if((y+14>ZAC[0]&&y<ZAC[1])||(y+14>ZRB[0]&&y<ZRB[1])) continue; box(229,y,233,y+14,0.02,0.03,mat(0xd9a81e),false); }
 
 // Av. Rio Branco: 2 faixas de ida, meio-fio (canteiro) e 2 de volta
-box(-200,1600,840,1630,0,0.15,sidewalk); box(-200,1607,840,1623,0.15,0.17,mat(0x4f7a3a),false);
-for(const zl of [1555,1675]) for(let x=-190; x<830; x+=26) box(x,zl-1,x+14,zl+1,0.02,0.03,mat(0xf2f2f2),false);
-for(const zl of [1510,1720]) box(-200,zl-0.7,840,zl+0.7,0.02,0.03,mat(0xf2f2f2),false);
+for(const [a,b] of [[-200,88],[374,840]]){ box(a,1600,b,1630,0,0.15,sidewalk); box(a,1607,b,1623,0.15,0.17,mat(0x4f7a3a),false); }   // canteiro: interrompido na encruzilhada
+for(const zl of [1555,1675]) for(let x=-190; x<830; x+=26) if(x+14<=88||x>=374) box(x,zl-1,x+14,zl+1,0.02,0.03,mat(0xf2f2f2),false);
+for(const zl of [1510,1720]) for(const [a,b] of [[-200,88],[374,840]]) box(a,zl-0.7,b,zl+0.7,0.02,0.03,mat(0xf2f2f2),false);
 
 /* ---------- quadras vizinhas (casas e lojas) ---------- */
 const palette=[0x8c8a86,0xb7a99a,0x7c8590,0xc2b8a8,0x9a8f86,0xa5a9ad];
