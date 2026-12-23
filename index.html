@@ -630,7 +630,7 @@ const mcol=[0xc62828,0x1565c0,0x212121,0xf9a825,0x2e7d32,0xe0e0e0];
 [-170,-110,-50,10,70,130].forEach((x,i)=>{ if(i%3===2) for(let j=0;j<3;j++) moto(x-5+j*5,1532,mcol[(i+j)%6],1); else car(x,1532,carColors[(i*2)%8],1); });
 [-170,-110,-50,10,70,130].forEach((x,i)=>{ if(i%3===1) for(let j=0;j<3;j++) moto(x-5+j*5,1698,mcol[(i+j+2)%6],-1); else car(x,1698,carColors[(i*3+1)%8],-1); });
 [430,490,550,610].forEach((x,i)=>car(x,1532,carColors[(i*3+2)%8],1));
-const pk=label('ESTACIONAMENTO (Av. Rio Branco)',{size:0.9,color:'#fff',bg:'#1d5fd6',w:760,h:100}); pk.position.set(X(0),5.0,Z(1525)); scene.add(pk);
+const pk=label('ESTACIONAMENTO',{size:0.9,color:'#fff',bg:'#1d5fd6',w:760,h:100}); pk.position.set(X(0),5.0,Z(1525)); scene.add(pk);
 
 section('base');
 /* ---------- postes, árvore, nomes de rua ---------- */
@@ -746,7 +746,7 @@ function applyNight(k){
   sun.position.copy(sun.target.position).add(_v.set(L(A.off[0],B.off[0]),L(A.off[1],B.off[1]),L(A.off[2],B.off[2])));
   hemi.intensity=L(A.hemiI,B.hemiI); hemi.color.copy(A.hemiS).lerp(B.hemiS,t); hemi.groundColor.copy(A.hemiG).lerp(B.hemiG,t);
   renderer.toneMappingExposure=L(A.exp,B.exp); scene.environmentIntensity=L(A.env,B.env);
-  _c.copy(A.fog).lerp(B.fog,t); scene.fog.color.copy(_c); if(!scene.background||!scene.background.isColor) scene.background=new THREE.Color(); scene.background.copy(_c);
+  _c.copy(A.fog).lerp(B.fog,t); if(scene.fog){ scene.fog.color.copy(_c); if(!scene.background||!scene.background.isColor) scene.background=new THREE.Color(); scene.background.copy(_c); }
   setSky(k<.17?0:k<.68?1:2);
   glass.emissiveIntensity=1.1*k; nightLights.forEach(l=>l.intensity=l.userData.max*k);
   const sp=Math.max(0,(k-.25)/.75); spots.forEach(l=>l.intensity=l.userData.max*sp);
@@ -879,7 +879,7 @@ if(location.hash==='#planta') go('planta',true);
 /* ---------- loop ---------- */
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight); if(composer) composer.setSize(innerWidth,innerHeight)});
 if(location.search.includes('night')){night=nightTarget=1;applyNight(1);setPreset(1)} else if(location.search.includes('sunset')){night=nightTarget=.35;applyNight(.35);setPreset(.35)}
-const loadEl=document.getElementById('load'); let frames=0; if(location.search.includes('shot')) loadEl.style.display='none';
+const loadEl=document.getElementById('load'); let frames=0; if(location.search.includes('shot')) loadEl.style.display='none'; if(location.search.includes('limpo')){ const st=document.createElement('style'); st.textContent='.panel,#credit,#hint,#dock,#layers{display:none!important}'; document.head.appendChild(st); }
 const tmp=new THREE.Vector3(), hcol=new THREE.Color();
 const ccol=new THREE.Color();
 (function loop(){
